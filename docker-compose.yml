@@ -1,0 +1,41 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    # No ports exposed — nginx proxies to it on the internal network
+    environment:
+      - PORT=8080
+      - ALLOWED_ORIGINS=http://localhost
+      - POLL_INTERVAL=15s
+      - RATE_LIMIT_BACKOFF=60s
+      - MAX_FLIGHTS=1000
+      - MAX_CONNS_PER_IP=10
+      - MAX_TOTAL_CONNS=5000
+      - LOG_FORMAT=json
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      - internal
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge

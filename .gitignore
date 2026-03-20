@@ -1,0 +1,4 @@
+credentials.json
+backend/realtime-flight-monitor
+frontend/node_modules
+frontend/dist
